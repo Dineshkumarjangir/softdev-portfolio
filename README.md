@@ -33,3 +33,11 @@ npm run lint
 4. Restart the Vite server after changing `.env`.
 
 The EmailJS public key is intended for browser use; configure EmailJS allowed origins and rate limits for the deployed site. The project form displays a direct email fallback if EmailJS is not configured or a send fails. Visitor ratings are separate and remain local to the current browser; they are not shared, independently verified, or presented as client testimonials.
+
+## Deploy to GitHub Pages
+
+1. In repository **Settings → Secrets and variables → Actions**, add repository secrets named `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, and `VITE_EMAILJS_PUBLIC_KEY`.
+2. In **Settings → Pages**, set the source to **GitHub Actions**.
+3. Push to `main` or manually run the **Deploy portfolio to GitHub Pages** workflow.
+
+The workflow builds the app with the repository secrets and deploys it to `https://dineshkumarjangir.github.io/softdev-portfolio/`. The `.env` file is only for local development and must not be committed.

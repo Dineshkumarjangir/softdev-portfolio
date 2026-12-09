@@ -28,6 +28,7 @@ import './App.css'
 type Theme = 'light' | 'dark'
 
 const email = 'softdevdeveloper21@gmail.com'
+const siteBasePath = import.meta.env.BASE_URL
 const currentYear = new Date().getFullYear()
 const navItems = ['About', 'Services', 'Projects', 'Skills', 'Process', 'Contact']
 
@@ -70,8 +71,8 @@ const templateFilters = ['All', 'Business', 'E-commerce', 'Portfolio', 'SaaS', '
 
 function Logo() {
   return (
-    <a className="brand" href="/" aria-label="SOFTdev home">
-      <span className="brand-mark" aria-hidden="true"><img src="/softdev-logo.png" alt="" /></span>
+    <a className="brand" href={siteBasePath} aria-label="SOFTdev home">
+      <span className="brand-mark" aria-hidden="true"><img src={`${siteBasePath}softdev-logo.png`} alt="" /></span>
       <span>SOFT<span className="brand-light">dev</span></span>
     </a>
   )
@@ -85,15 +86,15 @@ function Header({ theme, onThemeToggle }: { theme: Theme; onThemeToggle: () => v
         <Logo />
         <nav className={`main-nav${menuOpen ? ' is-open' : ''}`} aria-label="Main navigation">
           {navItems.map((item) => (
-            <a key={item} href={`/#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}>{item}</a>
+            <a key={item} href={`${siteBasePath}#${item.toLowerCase()}`} onClick={() => setMenuOpen(false)}>{item}</a>
           ))}
-          <a className="mobile-project-link" href="/#contact" onClick={() => setMenuOpen(false)}>Start a project <ArrowUpRight size={15} /></a>
+          <a className="mobile-project-link" href={`${siteBasePath}#contact`} onClick={() => setMenuOpen(false)}>Start a project <ArrowUpRight size={15} /></a>
         </nav>
         <div className="header-actions">
           <button className="theme-toggle" type="button" onClick={onThemeToggle} aria-label={`Switch to ${theme === 'light' ? 'night' : 'day'} mode`}>
             {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
           </button>
-          <a className="button button-small button-dark header-cta" href="/#contact">Start a project <ArrowUpRight size={15} /></a>
+          <a className="button button-small button-dark header-cta" href={`${siteBasePath}#contact`}>Start a project <ArrowUpRight size={15} /></a>
           <button className="menu-toggle" type="button" onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -432,7 +433,7 @@ function Contact({ initialMessage }: { initialMessage: string }) {
           {ratingNotice && <p className="form-notice" role="status">{ratingNotice}</p>}
           <div className="form-bottom rating-submit"><span>Feedback is saved in this browser only.</span><button className="button button-dark" type="submit">Submit feedback <ArrowRight size={15} /></button></div>
         </form>
-        <a className="review-summary" href="/reviews"><span className="review-summary-star">★</span><span><strong>{reviewSummary.average}</strong> out of 5 <i>·</i> {reviewSummary.count} {reviewSummary.count === 1 ? 'review' : 'reviews'} on this device</span><span className="review-summary-link">See feedback <ArrowUpRight size={14} /></span></a>
+        <a className="review-summary" href={`${siteBasePath}reviews`}><span className="review-summary-star">★</span><span><strong>{reviewSummary.average}</strong> out of 5 <i>·</i> {reviewSummary.count} {reviewSummary.count === 1 ? 'review' : 'reviews'} on this device</span><span className="review-summary-link">See feedback <ArrowUpRight size={14} /></span></a>
       </div>
     </section>
   )
@@ -441,7 +442,7 @@ function Contact({ initialMessage }: { initialMessage: string }) {
 function Footer({ isReviewsPage }: { isReviewsPage: boolean }) {
   return (
     <footer className="site-footer">
-      <div className="section-shell footer-top"><div className="footer-brand"><Logo /><p>Turning ideas into digital reality.</p></div><div className="footer-links"><div><span>FIND YOUR WAY</span><a href="/#about">About</a><a href="/#services">Services</a><a href="/#projects">Projects</a><a href="/#process">Our process</a></div><div><span>SAY HELLO</span><a href={`mailto:${email}`}>{email}</a><a href="/reviews">Reviews & feedback</a></div></div><a className="footer-back-top" href={isReviewsPage ? '/' : '#home'} aria-label={isReviewsPage ? 'Back to SOFTdev' : 'Back to top'}><MoveUpRight size={17} /></a></div>
+      <div className="section-shell footer-top"><div className="footer-brand"><Logo /><p>Turning ideas into digital reality.</p></div><div className="footer-links"><div><span>FIND YOUR WAY</span><a href={`${siteBasePath}#about`}>About</a><a href={`${siteBasePath}#services`}>Services</a><a href={`${siteBasePath}#projects`}>Projects</a><a href={`${siteBasePath}#process`}>Our process</a></div><div><span>SAY HELLO</span><a href={`mailto:${email}`}>{email}</a><a href={`${siteBasePath}reviews`}>Reviews & feedback</a></div></div><a className="footer-back-top" href={isReviewsPage ? siteBasePath : '#home'} aria-label={isReviewsPage ? 'Back to SOFTdev' : 'Back to top'}><MoveUpRight size={17} /></a></div>
       <div className="section-shell footer-bottom"><span>© {currentYear} SOFTdev. Made with intention.</span><span>INDEPENDENT BY NATURE <i>✳</i></span><a href={`mailto:${email}`}>LET’S MAKE SOMETHING GOOD <ArrowUpRight size={13} /></a></div>
     </footer>
   )
@@ -456,7 +457,8 @@ function summarize(reviews: Review[]) {
 function App() {
   const [theme, setTheme] = useState<Theme>(() => localStorage.getItem('softdev-theme') === 'dark' ? 'dark' : 'light')
   const [templateRequest, setTemplateRequest] = useState('')
-  const isReviewsPage = window.location.pathname.replace(/\/+$/, '') === '/reviews'
+  const reviewsPath = `${siteBasePath}reviews`.replace(/\/+$/, '')
+  const isReviewsPage = window.location.pathname.replace(/\/+$/, '') === reviewsPath
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
