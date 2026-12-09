@@ -9,10 +9,10 @@ export type Review = {
 }
 
 export function getReviews(): Review[] {
-  const saved = localStorage.getItem(storageKey)
-  if (!saved) return []
-
   try {
+    const saved = localStorage.getItem(storageKey)
+    if (!saved) return []
+
     const parsed: unknown = JSON.parse(saved)
     if (!Array.isArray(parsed)) throw new TypeError('Expected saved reviews to be an array.')
     return parsed.filter(isReview)

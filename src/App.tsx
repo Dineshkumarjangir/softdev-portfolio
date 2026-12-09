@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import emailjs from '@emailjs/browser'
 import {
   ArrowDown,
   ArrowRight,
@@ -320,44 +321,83 @@ function RatingFaces({ value, onChange }: { value: number; onChange: (value: num
 function Contact({ initialMessage }: { initialMessage: string }) {
   const [rating, setRating] = useState(0)
   const [message, setMessage] = useState(initialMessage)
-  const [notice, setNotice] = useState('')
+  const [projectNotice, setProjectNotice] = useState('')
+  const [ratingNotice, setRatingNotice] = useState('')
+  const [isSending, setIsSending] = useState(false)
   const [reviewSummary, setReviewSummary] = useState(() => summarize(getReviews()))
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleProjectSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     if (!form.reportValidity()) return
-    if (!rating) {
-      setNotice('Choose a rating so we can include your feedback.')
+
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+    if (!serviceId || !templateId || !publicKey) {
+      setProjectNotice(`Email delivery is not configured yet. Please email us directly at ${email}.`)
       return
     }
+
+    const data = new FormData(form)
+    const name = String(data.get('name') ?? '').trim()
+    const senderEmail = String(data.get('email') ?? '').trim()
+    const company = String(data.get('company') ?? '').trim()
+    const projectType = String(data.get('type') ?? '') || 'Not sure yet'
+    const projectMessage = String(data.get('message') ?? '').trim()
+
+    setIsSending(true)
+    setProjectNotice('')
+    try {
+      await emailjs.send(serviceId, templateId, {
+        to_email: email,
+        from_name: name,
+        from_email: senderEmail,
+        reply_to: senderEmail,
+        company: company || 'Not provided',
+        project_type: projectType,
+        message: projectMessage,
+      }, { publicKey })
+      form.reset()
+      setMessage('')
+      setProjectNotice('Your project details have been sent. We’ll be in touch soon.')
+    } catch (error) {
+      console.error('Could not send the project enquiry through EmailJS.', error)
+      const reason = typeof error === 'object' && error !== null && 'text' in error && typeof error.text === 'string'
+        ? error.text
+        : 'Email service request failed'
+      setProjectNotice(`We couldn’t send your details (${reason}). Please try again or email us at ${email}.`)
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  function handleRatingSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    if (!rating) {
+      setRatingNotice('Choose a rating before submitting your feedback.')
+      return
+    }
+
     const data = new FormData(form)
     const review: Review = {
-      name: String(data.get('name') ?? '').trim(),
-      company: String(data.get('company') ?? '').trim(),
-      message: String(data.get('message') ?? '').trim(),
+      name: String(data.get('reviewer') ?? '').trim() || 'Anonymous',
+      company: '',
+      message: String(data.get('feedback') ?? '').trim(),
       rating,
       createdAt: new Date().toISOString(),
     }
     try {
       addReview(review)
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Your feedback could not be saved. Please email SOFTdev directly.')
+      setRatingNotice(error instanceof Error ? error.message : 'Your feedback could not be saved in this browser.')
       return
     }
     setReviewSummary(summarize(getReviews()))
-    const subject = `Project enquiry from ${review.name}`
-    const body = [
-      `Name: ${review.name}`,
-      `Email: ${String(data.get('email') ?? '').trim()}`,
-      `Company: ${review.company || 'Not provided'}`,
-      `Project type: ${String(data.get('type') ?? 'Not sure yet')}`,
-      `Experience rating: ${rating}/5`,
-      '',
-      review.message,
-    ].join('\n')
-    setNotice('Your email draft is ready. Thanks for getting in touch!')
-    window.location.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    form.reset()
+    setRating(0)
+    setRatingNotice('Thanks for sharing your feedback!')
   }
 
   return (
@@ -365,8 +405,9 @@ function Contact({ initialMessage }: { initialMessage: string }) {
       <div className="section-shell">
         <SectionHeading index="06" label="YOUR TURN" title="Have a good one?" emphasis="Let’s talk." />
         <div className="contact-layout">
-          <div className="contact-copy"><p className="contact-lead">A half-formed idea is a perfectly good place to start.</p><p>Tell us what you’re thinking. We’ll take it from there—no pressure, just a real conversation.</p><div className="contact-email-label">OR DROP US A LINE</div><a className="contact-email" href={`mailto:${email}`}>{email}<ArrowUpRight size={17} /></a><div className="email-note"><span className="note-dot" />Temporary note: for project building, kindly mail your details for now!</div></div>
-          <form className="contact-form" onSubmit={handleSubmit}>
+          <div className="contact-copy"><p className="contact-lead">A half-formed idea is a perfectly good place to start.</p><p>Tell us what you’re thinking. We’ll take it from there—no pressure, just a real conversation.</p><div className="contact-email-label">OR DROP US A LINE</div><a className="contact-email" href={`mailto:${email}`}>{email}<ArrowUpRight size={17} /></a><div className="email-note"><span className="note-dot" />Prefer email? You can reach us directly at the address above.</div></div>
+          <form className="contact-form" onSubmit={handleProjectSubmit}>
+            <div className="form-section-heading"><h3>Start a project</h3><p>Share a few details and we’ll get back to you by email.</p></div>
             <div className="form-grid">
               <label>YOUR NAME <input type="text" name="name" autoComplete="name" placeholder="How should we call you?" required /></label>
               <label>EMAIL ADDRESS <input type="email" name="email" autoComplete="email" placeholder="you@example.com" required /></label>
@@ -374,11 +415,23 @@ function Contact({ initialMessage }: { initialMessage: string }) {
               <label>PROJECT TYPE<select name="type" defaultValue=""><option value="">Not sure yet</option><option>Website</option><option>Custom software</option><option>UI / UX design</option><option>Full-stack product</option><option>Something else</option></select></label>
               <label className="form-message">A LITTLE ABOUT YOUR IDEA<textarea name="message" rows={3} placeholder="What are you hoping to make?" value={message} onChange={(event) => setMessage(event.target.value)} required /></label>
             </div>
-            <div className="rating-field"><span>AND HOW WAS YOUR EXPERIENCE?</span><RatingFaces value={rating} onChange={(value) => { setRating(value); setNotice('') }} /></div>
-            {notice && <p className="form-notice" role="status">{notice}</p>}
-            <div className="form-bottom"><span>By sending this, you’re happy for us to reply about your enquiry.</span><button className="button button-dark" type="submit">Send an enquiry <Send size={15} /></button></div>
+            <p className="form-privacy">Your project details are sent to SOFTdev so we can reply to your enquiry.</p>
+            {projectNotice && <p className="form-notice" role="status">{projectNotice}</p>}
+            <div className="form-bottom"><span>We’ll only use these details to respond to your enquiry.</span><button className="button button-dark" type="submit" disabled={isSending}>{isSending ? 'Sending details…' : 'Send project details'} <Send size={15} /></button></div>
           </form>
         </div>
+        <form className="rating-form" onSubmit={handleRatingSubmit}>
+          <div className="rating-intro"><div><p className="eyebrow">A SEPARATE LITTLE ASK</p><h3>How was your experience?</h3><p>Your rating is optional and isn’t part of the project enquiry.</p></div></div>
+          <div className="rating-form-content">
+            <RatingFaces value={rating} onChange={(value) => { setRating(value); setRatingNotice('') }} />
+            <div className="rating-inputs">
+              <label>NAME <span className="optional">(OPTIONAL)</span><input type="text" name="reviewer" autoComplete="name" placeholder="Anonymous is fine too" /></label>
+              <label>ANYTHING ELSE? <span className="optional">(OPTIONAL)</span><textarea name="feedback" rows={2} placeholder="A short note, if you’d like" /></label>
+            </div>
+          </div>
+          {ratingNotice && <p className="form-notice" role="status">{ratingNotice}</p>}
+          <div className="form-bottom rating-submit"><span>Feedback is saved in this browser only.</span><button className="button button-dark" type="submit">Submit feedback <ArrowRight size={15} /></button></div>
+        </form>
         <a className="review-summary" href="/reviews"><span className="review-summary-star">★</span><span><strong>{reviewSummary.average}</strong> out of 5 <i>·</i> {reviewSummary.count} {reviewSummary.count === 1 ? 'review' : 'reviews'} on this device</span><span className="review-summary-link">See feedback <ArrowUpRight size={14} /></span></a>
       </div>
     </section>

@@ -2,7 +2,7 @@
 .app-shell { overflow: clip; }
 .section-shell { width: min(1120px, calc(100% - 88px)); margin-inline: auto; }
 .section-pad { padding-block: 112px; }
-.eyebrow, .mono-number, .project-number, .section-index, .hero-footnote, .contact-email-label, .form-grid label, .rating-field > span, .footer-links > div > span, .footer-bottom, .skill-legend, .template-count, .project-visual-caption {
+.eyebrow, .mono-number, .project-number, .section-index, .hero-footnote, .contact-email-label, .form-grid label, .rating-inputs label, .footer-links > div > span, .footer-bottom, .skill-legend, .template-count, .project-visual-caption {
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: .12em;
@@ -289,6 +289,9 @@
 .email-note { max-width: 270px; margin-top: 21px; color: var(--muted); font-size: 9px; line-height: 1.7; }
 .note-dot { width: 6px; height: 6px; margin-right: 7px; background: #d3a963; box-shadow: 0 0 0 3px rgb(211 169 99 / 15%); }
 .contact-form { padding: 23px; border: 1px solid var(--line); background: var(--surface); }
+.form-section-heading { margin-bottom: 19px; }
+.form-section-heading h3, .rating-intro h3 { margin: 0; font-family: var(--heading); font-size: 17px; font-weight: 600; letter-spacing: -.05em; }
+.form-section-heading p, .rating-intro > div > p:last-child { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
 .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 15px; }
 .form-grid label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 8px; }
 .optional { display: inline; margin-left: 3px; color: #9aa39a; font-size: 7px; }
@@ -299,8 +302,6 @@
 .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { border-color: var(--green); }
 .form-grid select { color: var(--muted); }
 .form-message { grid-column: 1 / -1; }
-.rating-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
-.rating-field > span { color: var(--muted); font-size: 8px; }
 .rating-faces { display: flex; align-items: center; gap: 7px; }
 .rating-face { display: flex; min-width: 45px; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: #9ba59a; cursor: pointer; }
 .rating-face svg { width: 31px; height: 31px; overflow: visible; transition: transform .2s ease; }
@@ -315,9 +316,25 @@
 .rating-face > span { font-size: 7px; }
 .rating-face.is-active > span { color: var(--green); font-weight: 600; }
 .form-notice { margin: 11px 0 0; color: var(--green); font-size: 10px; }
+.form-privacy { margin: 16px 0 0; color: var(--muted); font-size: 8px; line-height: 1.6; }
+.rating-form { margin: 24px 0 0 64px; padding: 22px 24px; border: 1px solid var(--line); background: var(--surface); }
+.rating-intro .eyebrow { margin: 0 0 7px; font-size: 8px; }
+.rating-form-content { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 35px; margin-top: 18px; }
+.rating-form .rating-faces { gap: 10px; }
+.rating-form .rating-face { min-width: 49px; }
+.rating-inputs { display: grid; grid-template-columns: .7fr 1.3fr; align-items: start; gap: 14px; }
+.rating-inputs label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 8px; }
+.rating-inputs input, .rating-inputs textarea { width: 100%; min-width: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font-family: 'Manrope', sans-serif; font-size: 10px; }
+.rating-inputs input { height: 31px; }
+.rating-inputs textarea { resize: vertical; padding: 7px 0; }
+.rating-inputs input:focus, .rating-inputs textarea:focus { border-color: var(--green); outline: 0; }
+.rating-inputs input::placeholder, .rating-inputs textarea::placeholder { color: #9ca59c; opacity: 1; }
+.rating-submit { justify-content: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rating-submit > span { margin-right: auto; }
 .form-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 15px; }
 .form-bottom > span { max-width: 215px; color: var(--muted); font-size: 8px; line-height: 1.6; }
 .form-bottom .button { min-height: 39px; padding-inline: 13px; gap: 9px; font-size: 9px; }
+.form-bottom .button:disabled { cursor: wait; opacity: .7; }
 .review-summary { display: flex; min-height: 53px; align-items: center; gap: 10px; margin: 30px 0 0 64px; padding: 0 15px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 10px; }
 .review-summary-star { color: #c3954c; font-size: 15px; }
 .review-summary strong { color: var(--ink); font-weight: 600; }
@@ -488,6 +505,9 @@
   .quote-section blockquote { font-size: clamp(21px, 5vw, 28px); }
   .process-grid { margin-top: 40px; }
   .contact-layout { grid-template-columns: 1fr; gap: 27px; margin: 33px 0 0 43px; }
+  .rating-form { margin: 20px 0 0 43px; padding: 18px; }
+  .rating-form-content { grid-template-columns: 1fr; gap: 16px; }
+  .rating-form .rating-faces { justify-content: flex-start; }
   .contact-copy { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
   .contact-copy .contact-lead, .contact-copy > p:not(.contact-lead) { grid-column: 1 / -1; }
   .contact-email-label { margin-top: 19px; }
@@ -595,10 +615,13 @@
   .form-grid { gap: 17px 11px; }
   .form-grid label { font-size: 7px; }
   .form-grid input, .form-grid select, .form-grid textarea { font-size: 10px; }
-  .rating-field { align-items: flex-start; flex-direction: column; gap: 11px; }
-  .rating-faces { width: 100%; justify-content: space-between; }
+  .rating-form { margin-left: 34px; padding: 15px 13px; }
+  .rating-form-content { gap: 14px; }
+  .rating-form .rating-faces { width: 100%; justify-content: space-between; gap: 3px; }
+  .rating-form .rating-face { min-width: 39px; }
   .rating-face { min-width: 40px; }
   .rating-face svg { width: 30px; height: 30px; }
+  .rating-inputs { grid-template-columns: 1fr; gap: 13px; }
   .form-bottom { align-items: flex-start; flex-direction: column; }
   .form-bottom > span { max-width: 100%; }
   .form-bottom .button { align-self: flex-end; }
