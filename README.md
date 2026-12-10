@@ -41,3 +41,12 @@ The EmailJS public key is intended for browser use; configure EmailJS allowed or
 3. Push to `main` or manually run the **Deploy portfolio to GitHub Pages** workflow.
 
 The workflow builds the app with the repository secrets and deploys it to `https://dineshkumarjangir.github.io/softdev-portfolio/`. The `.env` file is only for local development and must not be committed.
+
+## Deploy to Cloudflare Workers
+
+1. Connect the GitHub repository to a Cloudflare Worker and use the repository root as the root directory.
+2. Set the build command to `npm run build:cloudflare` and the deploy command to `npm run deploy:cloudflare`.
+3. In the Worker build settings, add `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, and `VITE_EMAILJS_PUBLIC_KEY` as build environment variables. These are read by Vite during the build.
+4. Deploy the `main` branch. The `wrangler.jsonc` configuration publishes `dist` as static assets and enables SPA routing for paths such as `/reviews`.
+
+The Cloudflare build uses `/` as its asset base; the GitHub Pages build continues to use `/softdev-portfolio/`.
