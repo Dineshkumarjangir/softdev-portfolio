@@ -12,7 +12,6 @@
     "deploy:cloudflare": "wrangler deploy"
   },
   "dependencies": {
-    "@emailjs/browser": "^5.0.3",
     "lucide-react": "^0.468.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

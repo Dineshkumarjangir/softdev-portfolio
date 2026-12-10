@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import emailjs from '@emailjs/browser'
 import {
   ArrowDown,
   ArrowRight,
@@ -332,14 +331,6 @@ function Contact({ initialMessage }: { initialMessage: string }) {
     const form = event.currentTarget
     if (!form.reportValidity()) return
 
-    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
-    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
-    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-    if (!serviceId || !templateId || !publicKey) {
-      setProjectNotice(`Email delivery is not configured yet. Please email us directly at ${email}.`)
-      return
-    }
-
     const data = new FormData(form)
     const name = String(data.get('name') ?? '').trim()
     const senderEmail = String(data.get('email') ?? '').trim()
@@ -350,24 +341,35 @@ function Contact({ initialMessage }: { initialMessage: string }) {
     setIsSending(true)
     setProjectNotice('')
     try {
-      await emailjs.send(serviceId, templateId, {
-        to_email: email,
-        from_name: name,
-        from_email: senderEmail,
-        reply_to: senderEmail,
-        company: company || 'Not provided',
-        project_type: projectType,
-        message: projectMessage,
-      }, { publicKey })
+      const endpoint = window.location.hostname === 'dineshkumarjangir.github.io'
+        ? 'https://softdev.softdevdeveloper21.workers.dev/api/project'
+        : '/api/project'
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email: senderEmail, company, projectType, message: projectMessage }),
+      })
+
+      if (!response.headers.get('Content-Type')?.toLowerCase().includes('application/json')) {
+        throw new Error('Project API returned an unexpected response.')
+      }
+
+      if (!response.ok) {
+        const notice = response.status === 400
+          ? 'Please check your project details and try again.'
+          : response.status === 429
+            ? 'Too many requests. Please wait a minute and try again.'
+            : `We couldn’t send your details. Please try again or email us at ${email}.`
+        setProjectNotice(notice)
+        return
+      }
+
       form.reset()
       setMessage('')
       setProjectNotice('Your project details have been sent. We’ll be in touch soon.')
     } catch (error) {
-      console.error('Could not send the project enquiry through EmailJS.', error)
-      const reason = typeof error === 'object' && error !== null && 'text' in error && typeof error.text === 'string'
-        ? error.text
-        : 'Email service request failed'
-      setProjectNotice(`We couldn’t send your details (${reason}). Please try again or email us at ${email}.`)
+      console.error('Could not send the project enquiry.', error)
+      setProjectNotice(`We couldn’t send your details. Please try again or email us at ${email}.`)
     } finally {
       setIsSending(false)
     }

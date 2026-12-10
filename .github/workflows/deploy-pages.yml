@@ -32,16 +32,9 @@ jobs:
 
       - name: Build site
         run: |
-          test -n "$VITE_EMAILJS_SERVICE_ID" || { echo "::error::Missing VITE_EMAILJS_SERVICE_ID repository secret"; exit 1; }
-          test -n "$VITE_EMAILJS_TEMPLATE_ID" || { echo "::error::Missing VITE_EMAILJS_TEMPLATE_ID repository secret"; exit 1; }
-          test -n "$VITE_EMAILJS_PUBLIC_KEY" || { echo "::error::Missing VITE_EMAILJS_PUBLIC_KEY repository secret"; exit 1; }
           npm ci
           npm run build
           cp dist/index.html dist/404.html
-        env:
-          VITE_EMAILJS_SERVICE_ID: ${{ secrets.VITE_EMAILJS_SERVICE_ID }}
-          VITE_EMAILJS_TEMPLATE_ID: ${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
-          VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
