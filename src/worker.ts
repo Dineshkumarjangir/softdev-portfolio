@@ -11,7 +11,8 @@ interface Env {
 }
 
 const CONTACT_EMAIL = 'softdevdeveloper21@gmail.com'
-const MAX_BODY_BYTES = 12_000
+const MAX_PDF_BYTES = 5 * 1024 * 1024
+const MAX_BODY_BYTES = MAX_PDF_BYTES + 32 * 1024
 const MAX_MESSAGE_LENGTH = 5_000
 const allowedOrigins = new Set([
   'https://dineshkumarjangir.github.io',
@@ -56,6 +57,39 @@ function isText(value: unknown, maxLength: number): value is string {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
 }
 
+function getSingleText(formData: FormData, name: string, optional = false): string | null {
+  const values = formData.getAll(name)
+  if (values.length === 0 && optional) return ''
+  if (values.length !== 1 || typeof values[0] !== 'string') return null
+  return values[0].trim()
+}
+
+async function readBodyWithinLimit(request: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const reader = request.body?.getReader()
+  if (!reader) return new Uint8Array()
+
+  const chunks: Uint8Array[] = []
+  let totalBytes = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    totalBytes += value.byteLength
+    if (totalBytes > maxBytes) {
+      await reader.cancel()
+      return null
+    }
+    chunks.push(value)
+  }
+
+  const body = new Uint8Array(totalBytes)
+  let offset = 0
+  for (const chunk of chunks) {
+    body.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return body
+}
+
 function containsControlCharacters(value: string, allowLineBreaks = false) {
   for (const character of value) {
     const code = character.charCodeAt(0)
@@ -90,8 +124,9 @@ export default {
     if (request.method !== 'POST') {
       return jsonResponse({ message: 'Method not allowed.' }, 405, origin)
     }
-    if (!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json')) {
-      return jsonResponse({ message: 'Expected a JSON request.' }, 415, origin)
+    const contentType = request.headers.get('Content-Type') ?? ''
+    if (!contentType.toLowerCase().startsWith('multipart/form-data;')) {
+      return jsonResponse({ message: 'Expected a multipart form request.' }, 415, origin)
     }
 
     const contentLength = Number(request.headers.get('Content-Length') ?? 0)
@@ -105,44 +140,71 @@ export default {
       return jsonResponse({ message: 'Too many requests. Please try again later.' }, 429, origin)
     }
 
-    const rawBody = await request.text()
-    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    const rawBody = await readBodyWithinLimit(request, MAX_BODY_BYTES)
+    if (!rawBody) {
       return jsonResponse({ message: 'Request is too large.' }, 413, origin)
     }
 
-    let payload: unknown
+    let formData: FormData
     try {
-      payload = JSON.parse(rawBody)
+      const bodyBuffer = new ArrayBuffer(rawBody.byteLength)
+      new Uint8Array(bodyBuffer).set(rawBody)
+      formData = await new Response(bodyBuffer, {
+        headers: { 'Content-Type': contentType },
+      }).formData()
     } catch {
-      return jsonResponse({ message: 'Invalid project details.' }, 400, origin)
-    }
-    if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
-      return jsonResponse({ message: 'Invalid project details.' }, 400, origin)
+      return jsonResponse({ message: 'Invalid project form.' }, 400, origin)
     }
 
-    const fields = payload as Record<string, unknown>
-    const name = typeof fields.name === 'string' ? fields.name.trim() : ''
-    const senderEmail = typeof fields.email === 'string' ? fields.email.trim() : ''
-    const company = fields.company === undefined || fields.company === ''
-      ? ''
-      : typeof fields.company === 'string'
-        ? fields.company.trim()
-        : null
-    const projectType = fields.projectType === '' || fields.projectType === undefined
-      ? 'Not sure yet'
-      : fields.projectType
-    const message = typeof fields.message === 'string' ? fields.message.trim() : ''
+    const allowedFields = new Set(['name', 'email', 'company', 'type', 'message', 'projectPdf'])
+    if ([...formData.keys()].some((field) => !allowedFields.has(field))) {
+      return jsonResponse({ message: 'Invalid project form.' }, 400, origin)
+    }
+
+    const name = getSingleText(formData, 'name')
+    const senderEmail = getSingleText(formData, 'email')
+    const company = getSingleText(formData, 'company', true)
+    const selectedProjectType = getSingleText(formData, 'type', true)
+    const projectType = selectedProjectType === '' ? 'Not sure yet' : selectedProjectType
+    const message = getSingleText(formData, 'message')
+
+    const pdfEntries = formData.getAll('projectPdf')
+    if (pdfEntries.length > 1) {
+      return jsonResponse({ message: 'Attach one PDF at most.' }, 400, origin)
+    }
+    const uploadedEntry = pdfEntries[0]
+    let uploadedPdf: File | null = null
+    if (uploadedEntry instanceof File) {
+      if (uploadedEntry.name || uploadedEntry.size > 0) {
+        if (uploadedEntry.size > MAX_PDF_BYTES) {
+          return jsonResponse({ message: 'PDF must be 5 MB or smaller.' }, 413, origin)
+        }
+        if (!uploadedEntry.name.toLowerCase().endsWith('.pdf') || uploadedEntry.size < 5) {
+          return jsonResponse({ message: 'Attach a valid PDF file.' }, 415, origin)
+        }
+        const signature = new Uint8Array(await uploadedEntry.slice(0, 5).arrayBuffer())
+        if (String.fromCharCode(...signature) !== '%PDF-') {
+          return jsonResponse({ message: 'Attach a valid PDF file.' }, 415, origin)
+        }
+        uploadedPdf = uploadedEntry
+      }
+    } else if (uploadedEntry !== undefined && uploadedEntry !== '') {
+      return jsonResponse({ message: 'Invalid PDF upload.' }, 415, origin)
+    }
 
     if (
-      !isText(name, 100)
+      name === null
+      || !isText(name, 100)
       || containsControlCharacters(name)
+      || senderEmail === null
       || !isText(senderEmail, 254)
       || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(senderEmail)
       || company === null
       || company.length > 120
       || containsControlCharacters(company)
-      || typeof projectType !== 'string'
+      || projectType === null
       || !allowedProjectTypes.has(projectType)
+      || message === null
       || !isText(message, MAX_MESSAGE_LENGTH)
       || containsControlCharacters(message, true)
     ) {
@@ -154,28 +216,34 @@ export default {
       return jsonResponse({ message: 'Project email is temporarily unavailable.' }, 503, origin)
     }
 
+    const emailForm = new FormData()
+    emailForm.set('service_id', env.EMAILJS_SERVICE_ID)
+    emailForm.set('template_id', env.EMAILJS_TEMPLATE_ID)
+    emailForm.set('user_id', env.EMAILJS_PUBLIC_KEY)
+    emailForm.set('to_email', CONTACT_EMAIL)
+    emailForm.set('from_name', escapeHtml(name))
+    emailForm.set('from_email', CONTACT_EMAIL)
+    emailForm.set('reply_to', senderEmail)
+    emailForm.set('company', escapeHtml(company || 'Not provided'))
+    emailForm.set('project_type', projectType)
+    emailForm.set('message', escapeHtml(message))
+    if (uploadedPdf) {
+      const safeStem = uploadedPdf.name
+        .replace(/\.pdf$/i, '')
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .slice(0, 100) || 'project'
+      const safeFile = new File([uploadedPdf], `${safeStem}.pdf`, { type: 'application/pdf' })
+      emailForm.set('project_pdf', safeFile)
+    }
+
     let emailResponse: Response
     try {
-      emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      emailResponse = await fetch('https://api.emailjs.com/api/v1.0/email/send-form', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Origin: 'https://softdev.softdevdeveloper21.workers.dev',
         },
-        body: JSON.stringify({
-          service_id: env.EMAILJS_SERVICE_ID,
-          template_id: env.EMAILJS_TEMPLATE_ID,
-          user_id: env.EMAILJS_PUBLIC_KEY,
-          template_params: {
-            to_email: CONTACT_EMAIL,
-            from_name: escapeHtml(name),
-            from_email: CONTACT_EMAIL,
-            reply_to: senderEmail,
-            company: escapeHtml(company || 'Not provided'),
-            project_type: projectType,
-            message: escapeHtml(message),
-          },
-        }),
+        body: emailForm,
       })
     } catch (error) {
       console.error('EmailJS request could not be completed.', error)

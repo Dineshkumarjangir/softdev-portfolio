@@ -297,6 +297,9 @@
 .optional { display: inline; margin-left: 3px; color: #9aa39a; font-size: 7px; }
 .form-grid input, .form-grid select, .form-grid textarea { width: 100%; min-width: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; outline: 0; background: transparent; color: var(--ink); font-family: 'Manrope', sans-serif; font-size: 11px; transition: border-color .2s ease; }
 .form-grid input, .form-grid select { height: 32px; }
+.form-grid input[type="file"] { height: auto; padding: 5px 0; font-size: 10px; }
+.form-grid input[type="file"]::file-selector-button { margin-right: 10px; padding: 6px 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.form-upload small { color: var(--muted); font: 10px/1.5 'Manrope', sans-serif; letter-spacing: normal; }
 .form-grid textarea { resize: vertical; padding: 8px 0; }
 .form-grid input::placeholder, .form-grid textarea::placeholder { color: #9ca59c; opacity: 1; }
 .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus { border-color: var(--green); }

@@ -22,6 +22,7 @@ npm run lint
 - Persistent day/night theme (`softdev-theme` in local storage).
 - Filterable nine-template library; requesting a template pre-fills the project enquiry.
 - Project enquiry and visitor feedback have separate forms and submit buttons.
+- Project enquiries can include one PDF attachment up to 5 MB.
 - Project enquiries are validated and sent by the Cloudflare Worker through EmailJS.
 - `/reviews` page with ratings and feedback stored only in the current browser (`softdev-reviews`).
 
@@ -29,10 +30,11 @@ npm run lint
 
 1. Create an EmailJS email service and a template. Set the template's **To Email** field to `{{to_email}}` (or directly to `softdevdeveloper21@gmail.com`).
 2. Add these template variables: `to_email`, `from_name`, `from_email`, `reply_to`, `company`, `project_type`, and `message`. Keep the template's sender address fixed to the SOFTdev email and use `reply_to` for the visitor's address.
-3. In Cloudflare, open **Workers & Pages → softdev → Settings → Variables and Secrets** and add runtime variables `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, and `EMAILJS_PUBLIC_KEY`. Redeploy after saving.
-4. For local Worker development, copy `.dev.vars.example` to `.dev.vars` and fill in the same values. Never commit `.dev.vars`.
+3. In the template's **Attachments** tab, add a **Form File Attachment** and set its parameter name to `project_pdf`.
+4. In Cloudflare, open **Workers & Pages → softdev → Settings → Variables and Secrets** and add runtime variables `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, and `EMAILJS_PUBLIC_KEY`. Redeploy after saving.
+5. For local Worker development, copy `.dev.vars.example` to `.dev.vars` and fill in the same values. Never commit `.dev.vars`.
 
-The browser sends project details to the Worker; the Worker validates, rate-limits, and sends the email. The visitor's email address is not verified, so treat `reply_to` as untrusted. Allow the Worker domain in EmailJS if your account uses an origin allowlist. Visitor ratings are separate and remain local to the current browser; they are not shared, independently verified, or presented as client testimonials.
+The browser sends project details and an optional PDF to the Worker; the Worker validates the fields, PDF signature and size, rate-limits submissions, and sends the email with the PDF attached. Only one PDF up to 5 MB is accepted. The visitor's email address is not verified, so treat `reply_to` as untrusted. Allow the Worker domain in EmailJS if your account uses an origin allowlist. Visitor ratings are separate and remain local to the current browser; they are not shared, independently verified, or presented as client testimonials.
 
 ## Deploy to GitHub Pages
 

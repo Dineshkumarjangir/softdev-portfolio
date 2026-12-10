@@ -29,6 +29,7 @@ type Theme = 'light' | 'dark'
 const email = 'softdevdeveloper21@gmail.com'
 const siteBasePath = import.meta.env.BASE_URL
 const currentYear = new Date().getFullYear()
+const maxProjectPdfSize = 5 * 1024 * 1024
 const navItems = ['About', 'Services', 'Projects', 'Skills', 'Process', 'Contact']
 
 const services: { icon: LucideIcon; number: string; title: string; text: string }[] = [
@@ -337,6 +338,23 @@ function Contact({ initialMessage }: { initialMessage: string }) {
     const company = String(data.get('company') ?? '').trim()
     const projectType = String(data.get('type') ?? '') || 'Not sure yet'
     const projectMessage = String(data.get('message') ?? '').trim()
+    const projectPdf = data.get('projectPdf')
+    if (projectPdf instanceof File && projectPdf.name) {
+      if (projectPdf.size > maxProjectPdfSize) {
+        setProjectNotice('The PDF must be 5 MB or smaller.')
+        return
+      }
+      if (!projectPdf.name.toLowerCase().endsWith('.pdf')) {
+        setProjectNotice('Please attach a PDF file.')
+        return
+      }
+    }
+
+    data.set('name', name)
+    data.set('email', senderEmail)
+    data.set('company', company)
+    data.set('type', projectType)
+    data.set('message', projectMessage)
 
     setIsSending(true)
     setProjectNotice('')
@@ -346,8 +364,7 @@ function Contact({ initialMessage }: { initialMessage: string }) {
         : '/api/project'
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email: senderEmail, company, projectType, message: projectMessage }),
+        body: data,
       })
 
       if (!response.headers.get('Content-Type')?.toLowerCase().includes('application/json')) {
@@ -355,11 +372,11 @@ function Contact({ initialMessage }: { initialMessage: string }) {
       }
 
       if (!response.ok) {
-        const notice = response.status === 400
-          ? 'Please check your project details and try again.'
-          : response.status === 429
-            ? 'Too many requests. Please wait a minute and try again.'
-            : `We couldn’t send your details. Please try again or email us at ${email}.`
+        let notice = `We couldn’t send your details. Please try again or email us at ${email}.`
+        if (response.status === 400) notice = 'Please check your project details and try again.'
+        if (response.status === 413) notice = 'The PDF must be 5 MB or smaller.'
+        if (response.status === 415) notice = 'Please attach a valid PDF file.'
+        if (response.status === 429) notice = 'Too many requests. Please wait a minute and try again.'
         setProjectNotice(notice)
         return
       }
@@ -417,8 +434,9 @@ function Contact({ initialMessage }: { initialMessage: string }) {
               <label>COMPANY <span className="optional">(OPTIONAL)</span><input type="text" name="company" autoComplete="organization" placeholder="Where you do your thing" /></label>
               <label>PROJECT TYPE<select name="type" defaultValue=""><option value="">Not sure yet</option><option>Website</option><option>Custom software</option><option>UI / UX design</option><option>Full-stack product</option><option>Something else</option></select></label>
               <label className="form-message">A LITTLE ABOUT YOUR IDEA<textarea name="message" rows={3} placeholder="What are you hoping to make?" value={message} onChange={(event) => setMessage(event.target.value)} required /></label>
+              <label className="form-message form-upload">PROJECT DOCUMENT <span className="optional">(OPTIONAL · PDF UP TO 5 MB)</span><input type="file" name="projectPdf" accept=".pdf,application/pdf" /><small>Attach one PDF to include it with your enquiry.</small></label>
             </div>
-            <p className="form-privacy">Your project details are sent to SOFTdev so we can reply to your enquiry.</p>
+            <p className="form-privacy">Your project details and any attached PDF are sent to SOFTdev so we can reply to your enquiry.</p>
             {projectNotice && <p className="form-notice" role="status">{projectNotice}</p>}
             <div className="form-bottom"><span>We’ll only use these details to respond to your enquiry.</span><button className="button button-dark" type="submit" disabled={isSending}>{isSending ? 'Sending details…' : 'Send project details'} <Send size={15} /></button></div>
           </form>
